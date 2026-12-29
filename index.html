@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panneau</title><style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#07090f;color:#eef1fa;font:2.6vmin Roboto,sans-serif}
+body{display:flex;flex-direction:column}
+.page{flex:1;display:none;flex-wrap:wrap;padding:.5vmin;min-height:0}
+.on{display:flex}
+.w{margin:0;border:.6vmin solid #07090f;border-radius:2.6vmin;background:#151a27;padding:1.5vmin;height:50%;overflow:auto;width:33.33%}
+.g{width:40%}.d{width:60%}
+h2{font-size:2.6vmin;font-weight:500;color:#8e98b5;margin-bottom:1vmin}
+.gros{font-size:17vmin;font-weight:200;line-height:1.1}
+.ligne{display:flex;justify-content:space-between;padding:.7vmin 0}
+.jauges{display:flex}.jauges div{flex:1;text-align:center}
+svg{width:100%;max-height:30vmin}circle{fill:none;stroke-width:9;stroke:#242b3d}
+text{fill:#eef1fa;font-size:22px;text-anchor:middle}
+button,textarea{background:#232a3d;color:#eef1fa;border:0;border-radius:1.6vmin;font:inherit;padding:1.5vmin;margin:.5vmin}
+button:active{background:#5b6cff}
+#boutons{display:flex;flex-wrap:wrap}#boutons button{width:calc(25% - 1vmin);height:calc(33% - 1vmin)}
+textarea{width:100%;height:75%;margin:0}
+#musique{font-size:4.5vmin;margin:2vmin 0}
+#cal{display:flex;flex-wrap:wrap;text-align:center}#cal span{width:14.28%;padding:.6vmin 0}#cal .j{background:#5b6cff;border-radius:1vmin}
+nav{text-align:center;height:5vmin}nav i{display:inline-block;width:2vmin;height:2vmin;border-radius:1vmin;background:#38415c;margin:1vmin}nav i.on{background:#fff}
+#msg{position:fixed;top:0;left:0;right:0;background:#c0392b;text-align:center}
+</style></head><body><div id="msg"></div>
+<section class="page on">
+ <div class="w g"><div class="gros" id="heure"></div><div id="date"></div><h2 id="meteo"></h2></div>
+ <div class="w d"><h2>Mon PC</h2><div class="jauges" id="jauges"></div></div>
+ <div class="w g"><h2>Spotify</h2><div id="musique"></div>
+  <button data-a="prev">⏮</button><button data-a="play">⏯</button><button data-a="next">⏭</button><button data-a="moins">Vol −</button><button data-a="plus">Vol +</button><button data-a="muet">Muet</button></div>
+ <div class="w d" id="boutons"></div>
+</section>
+<section class="page">
+ <div class="w"><h2>Calendrier</h2><div id="cal"></div></div>
+ <div class="w"><h2>Météo sur 5 jours</h2><div id="prev"></div></div>
+ <div class="w"><h2>Notes</h2><textarea id="notes"></textarea></div>
+ <div class="w"><h2>Minuteur</h2><div class="gros" id="min">00:00</div><button id="m1">+1 min</button><button id="m5">+5 min</button><button id="m0">Effacer</button></div>
+ <div class="w"><h2>Chronomètre</h2><div class="gros" id="chr">00:00</div><button id="c1">Démarrer / pause</button><button id="c0">Effacer</button></div>
+ <div class="w"><h2>Écrans</h2><button id="ecran">3e écran (spacedesk)</button><button id="noir">Éteindre les écrans du PC</button><button id="adr">Changer l'adresse du PC</button></div>
+</section>
+<section class="page">
+ <div class="w"><h2>Réseau</h2><div id="net"></div></div>
+ <div class="w"><h2>Disques</h2><div id="disques"></div></div>
+ <div class="w"><h2>Applis les plus lourdes</h2><div id="top"></div></div>
+ <div class="w"><h2>PC allumé depuis</h2><div class="gros" id="allume"></div></div>
+</section>
+<nav><i class="on"></i><i></i><i></i></nav>
+<script>
+var cle=(location.search.match(/cle=(\w+)/)||[])[1],page=0,faits=false,x0=0,reste=0,chr=0,marche=false;
+function $(i){return document.getElementById(i)}
+function tous(s){return [].slice.call(document.querySelectorAll(s))}
+function deux(n){return ('0'+n).slice(-2)}
+function ms(s){return deux(Math.floor(s/60))+':'+deux(s%60)}
+function esc(s){return String(s).replace(/[<&]/g,function(c){return c=='<'?'&lt;':'&amp;'})}
+function lignes(id,a){$(id).innerHTML=a.map(function(l){return '<div class="ligne"><span>'+esc(l[0])+'</span><span>'+esc(l[1])+'</span></div>'}).join('')}
+function aller(n){page=(n+3)%3;tous('.page').forEach(function(e,i){e.className='page'+(i==page?' on':'')});tous('nav i').forEach(function(e,i){e.className=i==page?'on':''})}
+tous('nav i').forEach(function(e,i){e.onclick=function(){aller(i)}});
+document.addEventListener('touchstart',function(e){x0=e.touches[0].clientX});
+document.addEventListener('touchend',function(e){var d=e.changedTouches[0].clientX-x0;if(Math.abs(d)>100)aller(page+(d<0?1:-1))});
+function appel(u,ok){var r=new XMLHttpRequest();r.open('GET',u+(u.indexOf('?')<0?'?':'&')+'cle='+cle);r.timeout=8000;
+ r.onload=function(){$('msg').textContent=r.status==200?'':'Adresse refusée';if(r.status==200&&ok)ok(JSON.parse(r.responseText))};
+ r.onerror=r.ontimeout=function(){$('msg').textContent='PC injoignable : vérifie le serveur et le Wi-Fi.'};r.send()}
+tous('[data-a]').forEach(function(b){b.onclick=function(){appel('/media?a='+b.getAttribute('data-a'))}});
+var J=[['cpu','CPU %','#2dd4bf'],['gpu','GPU %','#a3e635'],['ram','RAM %','#a78bfa'],['temp','GPU °C','#fb923c']];
+J.forEach(function(j){$('jauges').innerHTML+='<div><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42"/><circle id="a'+j[0]+'" cx="50" cy="50" r="42" style="stroke:'+j[2]+';stroke-dasharray:0 264" transform="rotate(-90 50 50)"/><text x="50" y="57" id="v'+j[0]+'">–</text></svg>'+j[1]+'</div>'});
+function maj(){appel('/etat',function(d){
+ J.forEach(function(j){var v=d[j[0]];$('v'+j[0]).textContent=v===null?'–':v;$('a'+j[0]).style.strokeDasharray=Math.min(v||0,100)*2.64+' 264'});
+ $('musique').textContent=d.musique;$('meteo').textContent=d.meteo;
+ lignes('prev',d.previsions.map(function(p){return [p[0],p[1]+'° / '+p[2]+'°']}));
+ lignes('net',[['Réception',d.net[0]+' Ko/s'],['Envoi',d.net[1]+' Ko/s']]);
+ lignes('disques',d.disques.map(function(x){return [x[0],x[1]+' % ('+x[2]+' Go libres)']}));
+ lignes('top',d.top.map(function(x){return [x[0],x[1]+' Mo']}));
+ $('allume').textContent=Math.floor(d.allume/60)+' h '+deux(d.allume%60);
+ if(!faits){faits=true;d.boutons.forEach(function(n){var b=document.createElement('button');b.textContent=n;b.onclick=function(){appel('/lancer?n='+encodeURIComponent(n))};$('boutons').appendChild(b)})}
+})}
+function calendrier(){var d=new Date(),vide=(new Date(d.getFullYear(),d.getMonth(),1).getDay()+6)%7,n=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(),h='',i;
+ 'LMMJVSD'.split('').forEach(function(x){h+='<span>'+x+'</span>'});for(i=0;i<vide;i++)h+='<span></span>';
+ for(i=1;i<=n;i++)h+='<span class="'+(i==d.getDate()?'j':'')+'">'+i+'</span>';$('cal').innerHTML=h}
+function seconde(){var d=new Date();$('heure').textContent=deux(d.getHours())+':'+deux(d.getMinutes());
+ $('date').textContent=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'][d.getDay()]+' '+deux(d.getDate())+'/'+deux(d.getMonth()+1);
+ if(reste>0&&--reste==0){aller(1);$('msg').textContent='Minuteur terminé';if(navigator.vibrate)navigator.vibrate(1000)}
+ $('min').textContent=ms(reste);if(marche)chr++;$('chr').textContent=ms(chr)}
+$('m1').onclick=function(){reste+=60};$('m5').onclick=function(){reste+=300};$('m0').onclick=function(){reste=0};
+$('c1').onclick=function(){marche=!marche};$('c0').onclick=function(){marche=false;chr=0};
+$('noir').onclick=function(){appel('/eteindre-ecran')};
+$('ecran').onclick=function(){if(window.App)App.ecran()};$('adr').onclick=function(){if(window.App)App.adresse()};
+try{$('notes').value=localStorage.notes||''}catch(e){}
+$('notes').oninput=function(){try{localStorage.notes=this.value}catch(e){}};
+calendrier();seconde();maj();setInterval(seconde,1000);setInterval(maj,3000);setInterval(calendrier,60000);
+</script></body></html>
