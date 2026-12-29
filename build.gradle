@@ -2,5 +2,5 @@ plugins { id 'com.android.application' version '8.5.2' }
 android {
     namespace 'fr.panneau'
     compileSdk 34
-    defaultConfig { applicationId 'fr.panneau'; minSdk 19; targetSdk 34; versionCode 1; versionName '1.0' }
+    defaultConfig { applicationId 'fr.panneau'; minSdk 14; targetSdk 34; versionCode 1; versionName '1.0' }
 }
